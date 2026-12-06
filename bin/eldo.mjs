@@ -558,8 +558,44 @@ function cmdHelp() {
   console.log(railLine(`${padRight(amber("doctor [--json]"), 36)} ${soft("Check ELDO browser, coding agents & installed skills")}`, { accent: true }));
   console.log(railLine(`${padRight(amber("download [--open]"), 36)} ${soft("Show direct macOS & Windows installer URLs")}`, { accent: true }));
   console.log(railLine(`${padRight(amber("skill [--install] [--dir path]"), 36)} ${soft("Print or install the public ELDO agent SKILL.md")}`, { accent: true }));
+  console.log(railLine(`${padRight(amber("social <init|upload|monitor>"), 36)} ${soft("YouTube · TikTok · Reels universal automation & monitor")}`, { accent: true }));
   console.log(railLine(`${padRight(amber("version"), 36)} ${soft("Print CLI version")}`, { accent: true }));
   console.log("");
+}
+
+
+function cmdSocial() {
+  const sub = args[1] || "help";
+  const socialHome = join(homedir(), ".eldo-studio");
+  if (sub === "init") {
+    mkdirSync(join(socialHome, "profiles", "tiktok"), { recursive: true });
+    mkdirSync(join(socialHome, "profiles", "instagram"), { recursive: true });
+    const dst = join(socialHome, "config.json");
+    if (!existsSync(dst)) {
+      copyFileSync(join(ROOT, "social", "config.example.json"), dst);
+      console.log(`${ok("✓")} Created ${dst}`);
+    } else {
+      console.log(`${ok("✓")} Config already exists at ${dst}`);
+    }
+    console.log(soft("Put your own YouTube client_secret.json / token.json in ~/.eldo-studio/ (never commit credentials to git)."));
+    return;
+  }
+  if (sub === "upload") {
+    const py = process.platform === "win32" ? "python" : "python3";
+    const r = spawnSync(py, [join(ROOT, "social", "auto_upload.py"), ...args.slice(2)], { stdio: "inherit" });
+    process.exitCode = r.status ?? 1;
+    return;
+  }
+  if (sub === "monitor") {
+    const py = process.platform === "win32" ? "python" : "python3";
+    const r = spawnSync(py, [join(ROOT, "social", "yt_monitor.py"), ...args.slice(2)], { stdio: "inherit" });
+    process.exitCode = r.status ?? 1;
+    return;
+  }
+  console.log("Usage: eldo social <init|upload|monitor>");
+  console.log("  eldo social init");
+  console.log('  eldo social upload --video <mp4> --platforms youtube tiktok instagram --title "..." --caption "..."');
+  console.log("  eldo social monitor");
 }
 
 switch (cmd) {
@@ -571,6 +607,7 @@ switch (cmd) {
   case "doctor": cmdDoctor(); break;
   case "download": cmdDownload(); break;
   case "skill": cmdSkill(); break;
+  case "social": cmdSocial(); break;
   case "version": console.log(`eldo ${PKG.version}`); break;
   case "help": default: cmdHelp(); break;
 }

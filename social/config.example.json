@@ -1,0 +1,15 @@
+{
+  "youtube": {
+    "client_secrets_file": "~/.eldo-studio/client_secret.json",
+    "token_file": "~/.eldo-studio/token.json",
+    "category_id": "10",
+    "default_language": "ko",
+    "playlist_id": "",
+    "ai_label_default": true
+  },
+  "profiles": {
+    "tiktok": "~/.eldo-studio/profiles/tiktok",
+    "instagram": "~/.eldo-studio/profiles/instagram"
+  },
+  "browser_executable": ""
+}
