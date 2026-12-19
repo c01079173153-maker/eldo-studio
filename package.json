@@ -1,5 +1,5 @@
 {
-  "name": "eldo-ai",
+  "name": "eldobrowser",
   "version": "1.2.0",
   "description": "ELDO — One Human. A Full Company. On Autopilot. Connect 14 open-source AI Employees to your real browser by CONNECT AI LAB.",
   "type": "module",
@@ -14,6 +14,7 @@
   },
   "keywords": [
     "eldo",
+    "eldobrowser",
     "eldo-ai",
     "trustworthy-ai",
     "ai-browser",
@@ -29,7 +30,7 @@
     "connect-ai-lab"
   ],
   "bin": {
-    "eldo-ai": "bin/eldo.mjs",
+    "eldobrowser": "bin/eldo.mjs",
     "eldo": "bin/eldo.mjs"
   },
   "exports": {

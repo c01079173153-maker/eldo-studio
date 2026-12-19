@@ -34,7 +34,7 @@
 <br />
 
 ```bash
-npx github:wonseokjung/eldo
+npx eldobrowser
 ```
 
 <p align="center">
@@ -90,16 +90,16 @@ npx github:wonseokjung/eldo
 
 ```bash
 # 1인 기업 핵심 팀 채용 미리보기 (기본 dry-run)
-npx github:wonseokjung/eldo hire --team solo-founder --dry-run
+npx eldobrowser hire --team solo-founder --dry-run
 
 # Claude Code · Antigravity · Codex · Cursor에 바로 채용
-npx github:wonseokjung/eldo hire --team solo-founder --yes
-npx github:wonseokjung/eldo hire --team browser-crew --yes
-npx github:wonseokjung/eldo hire --all --yes
+npx eldobrowser hire --team solo-founder --yes
+npx eldobrowser hire --team browser-crew --yes
+npx eldobrowser hire --all --yes
 
 # 출근한 AI 직원의 검증된 프롬프트 확인
-npx github:wonseokjung/eldo prompts --ready
-npx github:wonseokjung/eldo info marketer
+npx eldobrowser prompts --ready
+npx eldobrowser info marketer
 ```
 
 </details>

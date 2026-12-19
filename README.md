@@ -34,7 +34,7 @@
 <br />
 
 ```bash
-npx github:wonseokjung/eldo
+npx eldobrowser
 ```
 
 <p align="center">
@@ -90,18 +90,18 @@ npx github:wonseokjung/eldo
 
 ```bash
 # Preview team install (dry-run by default)
-npx github:wonseokjung/eldo hire --team solo-founder --dry-run
+npx eldobrowser hire --team solo-founder --dry-run
 
 # Hire into Claude Code, Antigravity, Codex, or Cursor
-npx github:wonseokjung/eldo hire --team solo-founder --yes   # Dev + Accountant + Marketer + Writer + Analyst
-npx github:wonseokjung/eldo hire --team browser-crew --yes   # All 6 Browser-Powered Agents
-npx github:wonseokjung/eldo hire --team studio --yes         # All 7 Studio Agents
-npx github:wonseokjung/eldo hire --all --yes                 # All 13 Open-Source Agents
+npx eldobrowser hire --team solo-founder --yes   # Dev + Accountant + Marketer + Writer + Analyst
+npx eldobrowser hire --team browser-crew --yes   # All 6 Browser-Powered Agents
+npx eldobrowser hire --team studio --yes         # All 7 Studio Agents
+npx eldobrowser hire --all --yes                 # All 13 Open-Source Agents
 
 # Ready-to-paste trigger prompts & environment check
-npx github:wonseokjung/eldo prompts --ready
-npx github:wonseokjung/eldo info marketer
-npx github:wonseokjung/eldo doctor
+npx eldobrowser prompts --ready
+npx eldobrowser info marketer
+npx eldobrowser doctor
 ```
 
 </details>

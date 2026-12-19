@@ -13,7 +13,7 @@ One browser for AI-native & autonomous companies. The human signs in once inside
 2. Open ELDO once — it installs its isolated Chromium engine and registers the local browser skill automatically.
 3. Hire any of the **14 open-source AI employees** with:
    ```bash
-   npx github:wonseokjung/eldo
+   npx eldobrowser
    ```
 
 ## Core Principles

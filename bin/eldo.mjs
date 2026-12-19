@@ -4,14 +4,14 @@
  * Open-Source Hub for ELDO & 14 AI Employees · Zero external npm dependencies · Node.js 20+
  *
  * Usage:
- *   npx github:wonseokjung/eldo                          Show ELDO status & all 14 AI Employees
- *   npx github:wonseokjung/eldo list [--json]            List every employee & companion tool
- *   npx github:wonseokjung/eldo info <id> [--json]       Show verified prompts, repo & install cmd
- *   npx github:wonseokjung/eldo prompts [--ready]        Print ready-to-paste trigger prompts
- *   npx github:wonseokjung/eldo teams                    List curated Autonomous Company teams
- *   npx github:wonseokjung/eldo hire <ids|team>          Hire AI employees (--dry-run | --yes)
- *   npx github:wonseokjung/eldo doctor [--json]          Inspect ELDO browser, agents & skills
- *   npx github:wonseokjung/eldo download [--open]        Get macOS / Windows ELDO installers
+ *   npx eldobrowser                          Show ELDO status & all 14 AI Employees
+ *   npx eldobrowser list [--json]            List every employee & companion tool
+ *   npx eldobrowser info <id> [--json]       Show verified prompts, repo & install cmd
+ *   npx eldobrowser prompts [--ready]        Print ready-to-paste trigger prompts
+ *   npx eldobrowser teams                    List curated Autonomous Company teams
+ *   npx eldobrowser hire <ids|team>          Hire AI employees (--dry-run | --yes)
+ *   npx eldobrowser doctor [--json]          Inspect ELDO browser, agents & skills
+ *   npx eldobrowser download [--open]        Get macOS / Windows ELDO installers
  */
 import { readFileSync, existsSync, mkdirSync, copyFileSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -23,7 +23,7 @@ import { discoverEldo, resolveEldoHome } from "../sdk/eldo-client.mjs";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PKG = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
 const REG = JSON.parse(readFileSync(join(ROOT, "registry", "employees.json"), "utf8"));
-const CLI_CMD = process.env.ELDO_CLI_CMD || "npx github:wonseokjung/eldo";
+const CLI_CMD = process.env.ELDO_CLI_CMD || "npx eldobrowser";
 
 const useColor = !process.env.NO_COLOR && (Boolean(process.stdout.isTTY) || process.env.FORCE_COLOR === "1");
 const rgb = (r, g, b) => (s) => (useColor ? `\x1b[38;2;${r};${g};${b}m${s}\x1b[0m` : String(s));

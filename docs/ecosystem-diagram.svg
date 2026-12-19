@@ -29,7 +29,7 @@
   <text x="68" y="176" fill="#A99E90" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" font-size="13">Claude Code · Antigravity</text>
   <text x="68" y="196" fill="#A99E90" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" font-size="13">Cursor · Codex · Connect AI</text>
   <rect x="68" y="224" width="228" height="34" rx="8" fill="#0C0A08" stroke="#D6892A" stroke-opacity="0.35"/>
-  <text x="182" y="246" text-anchor="middle" fill="#F4CE86" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="11.5">npx github:wonseokjung/eldo</text>
+  <text x="182" y="246" text-anchor="middle" fill="#F4CE86" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="11.5">npx eldobrowser</text>
   <text x="68" y="286" fill="#7D7265" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" font-size="11.5">Local token-gated SDK · 127.0.0.1</text>
 
   <!-- Connector 1 -> 2 -->
