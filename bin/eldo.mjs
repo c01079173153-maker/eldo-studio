@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /**
  * ELDO CLI — One Human. A Full Company. On Autopilot.
- * Open-Source Hub for ELDO & 14 AI Employees · Zero external npm dependencies · Node.js 20+
+ * Open-Source Hub for ELDO & 13 AI Employees · Zero external npm dependencies · Node.js 20+
  *
  * Usage:
- *   npx eldobrowser                          Show ELDO status & all 14 AI Employees
+ *   npx eldobrowser                          Connect ELDO to your AI tools, then show all 13 AI Employees
+ *   npx eldobrowser setup [--json]           Only connect: runs the installed ELDO's own `cab setup --skills-only`
  *   npx eldobrowser list [--json]            List every employee & companion tool
  *   npx eldobrowser info <id> [--json]       Show verified prompts, repo & install cmd
  *   npx eldobrowser prompts [--ready]        Print ready-to-paste trigger prompts
@@ -13,12 +14,12 @@
  *   npx eldobrowser doctor [--json]          Inspect ELDO browser, agents & skills
  *   npx eldobrowser download [--open]        Get macOS / Windows ELDO installers
  */
-import { readFileSync, existsSync, mkdirSync, copyFileSync } from "node:fs";
+import { readFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { homedir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { discoverEldo, resolveEldoHome } from "../sdk/eldo-client.mjs";
+import { discoverEldo, findEldoNode, findInstalledCabs } from "../sdk/eldo-client.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PKG = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
@@ -134,6 +135,31 @@ function detectAgentDirs(env = process.env, home = homedir()) {
   ].filter((a) => a.detect.some((d) => existsSync(d)));
 }
 
+/** What each AI tool really holds, read from its own files: the ELDO guide (skill) and the eldo tools (MCP). */
+function eldoLinks(dirs, env = process.env, home = homedir()) {
+  const read = (file) => { try { return readFileSync(file, "utf8"); } catch { return ""; } };
+  const jsonServer = (file) => { try { return Boolean(JSON.parse(read(file)).mcpServers?.eldo); } catch { return false; } };
+  const configs = {
+    claude: join(env.CLAUDE_CONFIG_DIR || home, ".claude.json"),
+    cursor: join(home, ".cursor", "mcp.json"),
+    antigravity: join(home, ".gemini", "antigravity", "mcp_config.json"),
+    codex: join(env.CODEX_HOME || join(home, ".codex"), "config.toml"),
+  };
+  return dirs.map((d) => {
+    const config = configs[d.id] || "";
+    return {
+      label: d.label,
+      config,
+      guide: /cab\.mjs/.test(read(join(d.skills, "connect-ai-browser", "SKILL.md"))),
+      tools: !config || (d.id === "codex" ? /^\[mcp_servers\.eldo\]/m.test(read(config)) : jsonServer(config)),
+    };
+  });
+}
+
+function connectedAgents(dirs) {
+  return findInstalledCabs().length ? eldoLinks(dirs).filter((l) => l.guide && l.tools).map((l) => l.label) : [];
+}
+
 function installedInAgents(empOrName, dirs) {
   const names = typeof empOrName === "string"
     ? [empOrName]
@@ -161,8 +187,8 @@ function heroBanner({ browser = null, dirs = null, installedCount = null } = {})
   const bStatus = browser
     ? browser.running
       ? `${okPill(bold(" ● RUNNING "))}  ${soft(`127.0.0.1:${browser.port}`)} ${dim(`· ${browser.mode} mode`)}`
-      : existsSync(resolveEldoHome())
-        ? `${darkPill(" ◐ INSTALLED ")}  ${dim("stopped — launch ELDO.app")}`
+      : findInstalledCabs().length
+        ? `${darkPill(" ◐ INSTALLED ")}  ${dim("stopped — open ELDO")}`
         : `${darkPill(" ○ GET ELDO ")}  ${goldHi("https://eldobrowser.com")}`
     : `${gold("◆")} ${soft("On-Device Sessions · Isolated Gold Spaces · You Hold the Keys")}`;
 
@@ -192,8 +218,9 @@ function heroBanner({ browser = null, dirs = null, installedCount = null } = {})
   }
   if (dirs && dirs.length) {
     console.log(`  ${rail("┃")}`);
-    const agentsStr = dirs.map((d) => pearl(d.label)).join(dim(" · "));
-    console.log(`  ${rail("┃")}  ${gold("◆")} ${dim("Connected AI Agents")}  ${agentsStr}`);
+    const linked = connectedAgents(dirs);
+    const agentsStr = (linked.length ? linked : dirs.map((d) => d.label)).map((l) => pearl(l)).join(dim(" · "));
+    console.log(`  ${rail("┃")}  ${gold("◆")} ${dim(linked.length ? "Connected AI Agents" : "AI tools found, ELDO not connected yet")}  ${agentsStr}`);
   }
   console.log("");
   console.log(`  ${rail("━".repeat(W))}`);
@@ -215,6 +242,7 @@ function cmdList() {
       website: REG.website,
       browser,
       agentsDetected: dirs.map((d) => d.label),
+      agentsConnected: connectedAgents(dirs),
       installedEmployees: [...installed],
       teams: REG.teams,
       employees: REG.employees.map((e) => ({ ...e, installedIn: installedInAgents(e, dirs), ready: installed.has(e.id) })),
@@ -267,6 +295,89 @@ function cmdList() {
     console.log(railLine(`${gold("❯")} ${padRight(bold(goldHi(c)), cmdW)} ${dim(truncatePlain(desc, descW))}`, { accent: true }));
   }
   console.log("");
+}
+
+/** The public guide with the `cab` of this computer written in. An app folder or `current` keeps its place over ELDO updates; a numbered copy does not. */
+function guideText() {
+  const cabs = findInstalledCabs().map((c) => c.cab);
+  const cab = cabs.find((c) => !/connect-ai-browser[\\/]\d/.test(c)) || cabs[0];
+  const node = findEldoNode();
+  const line = cab
+    ? `On this computer \`cab\` is \`${node ? `"${node}"` : "node"} "${cab}"\`.${node && process.platform === "win32" ? " In PowerShell start the line with `& `." : ""} If that file is gone, run \`${CLI_CMD} setup\` and read the \`connect-ai-browser\` guide it installs.`
+    : `ELDO was not found on this computer when this guide was written. Run \`${CLI_CMD} setup\` to look again: it connects ELDO and corrects this guide. If it finds none, ask the user to install ELDO from ${REG.website}.`;
+  return readFileSync(join(ROOT, "skills", "eldo-browser", "SKILL.md"), "utf8").replace("<!-- cab-command -->", () => line);
+}
+
+/** A guide from an earlier `skill --install` says what was true then, so it is written again. Returns the tools where that failed. */
+function refreshGuides(dirs) {
+  const ours = (file) => { try { const s = readFileSync(file, "utf8"); return /^name: eldo-browser\s*$/m.test(s) && s.includes("eldobrowser.com"); } catch { return false; } };
+  const old = dirs.map((d) => ({ label: d.label, file: join(d.skills, "eldo-browser", "SKILL.md") })).filter((g) => ours(g.file));
+  const text = old.length ? guideText() : "";
+  return old.filter((g) => { try { writeFileSync(g.file, text); return false; } catch { return true; } }).map((g) => g.label);
+}
+
+/** Let the installed ELDO connect every AI tool on this computer, then look at what is really there. Never downloads ELDO. */
+function connectEldo() {
+  const cabs = findInstalledCabs();
+  const dirs = detectAgentDirs();
+  let error = "";
+  if (cabs.length && dirs.length) {
+    if (!hasFlag("--json")) console.log(`  ${dim("ELDO 를 연결하는 중입니다 · Connecting ELDO…")}`);
+    const node = findEldoNode() || process.execPath;
+    for (const { cab } of cabs) {
+      const r = spawnSync(node, [cab, "setup", "--skills-only"], { encoding: "utf8", windowsHide: true });
+      if (r.status === 0) { error = ""; break; }
+      const lines = (r.stderr || r.stdout || r.error?.message || `exit ${r.status}`).trim().split("\n");
+      error = (lines.find((l) => /Error\b.*: /.test(l)) || lines.at(-1)).trim();
+    }
+  }
+  const stale = refreshGuides(dirs);
+  const links = cabs.length && !error ? eldoLinks(dirs).map((l) => ({ ...l, guide: l.guide && !stale.includes(l.label) })) : [];
+  return { eldoFound: cabs.length > 0, toolsFound: dirs.length > 0, error, links, ok: links.some((l) => l.guide) && links.every((l) => l.guide && (l.tools || !existsSync(l.config))) };
+}
+
+function reportConnection(r) {
+  const say = (ko, en) => { console.log(railLine(white(ko), { accent: true })); console.log(railLine(dim(en), { accent: true })); };
+  console.log(sectionHeader("CONNECT ELDO TO YOUR AI TOOLS", { accent: true }));
+  if (!r.eldoFound) {
+    say("아직 연결 안 됨. 이 컴퓨터에서 ELDO 를 찾지 못했습니다.", "Not connected yet. ELDO was not found on this computer.");
+    say(`${REG.website} 에서 받아 설치하고 한 번 연 뒤 다시 실행하세요: ${CLI_CMD} setup`, `Get it at ${REG.website}, open it once, then run again: ${CLI_CMD} setup`);
+  } else if (!r.toolsFound) {
+    say("아직 연결 안 됨. AI 도구를 찾지 못했습니다.", "Not connected yet. No AI tool was found on this computer.");
+    say(`Claude Code, Codex, Antigravity, Cursor 가운데 하나를 설치하고 한 번 연 뒤 다시 실행하세요: ${CLI_CMD} setup`, `Install Claude Code, Codex, Antigravity or Cursor, open it once, then run again: ${CLI_CMD} setup`);
+  } else if (r.error) {
+    say(`연결하지 못했습니다: ${r.error}`, "Could not connect. The reason is above.");
+    say(`ELDO 를 ${REG.website} 에서 새로 받아 설치한 뒤 다시 실행하세요: ${CLI_CMD} setup`, `Install the newest ELDO from ${REG.website}, then run again: ${CLI_CMD} setup`);
+  } else {
+    for (const l of r.links) {
+      const name = padRight(l.label, 16);
+      if (l.guide && l.tools) console.log(railLine(`${ok("✓")} ${white(name)} ${ok("연결됨 · connected")}`, { accent: true }));
+      else if (!l.guide) say(`! ${name} 연결 안 됨: ELDO 안내문을 넣지 못했습니다.`, `  ${name} not connected: the ELDO guide could not be written.`);
+      else if (existsSync(l.config)) say(`! ${name} 안내문만 들어갔습니다. ${l.config} 을 읽지 못해 eldo 도구는 연결하지 못했습니다. 그 파일을 고친 뒤 다시 실행하세요.`, `  ${name} guide only: ${l.config} could not be read, so the eldo tools are not connected. Fix that file, then run again.`);
+      else say(`! ${name} 안내문만 들어갔습니다. ${l.label} 를 한 번 연 뒤 다시 실행하면 eldo 도구도 연결됩니다.`, `  ${name} guide only. Open ${l.label} once and run again to add the eldo tools.`);
+    }
+    console.log(railLine("", { accent: true }));
+    say("열어 둔 AI 도구는 껐다 켠 뒤 말해 보세요: ELDO 에서 이 사이트 열어 줘", "Restart AI tools that are already open, then ask: Open this site in ELDO");
+  }
+  console.log("");
+}
+
+function cmdSetup() {
+  const r = connectEldo();
+  if (hasFlag("--json")) {
+    console.log(JSON.stringify({ ok: r.ok, eldoFound: r.eldoFound, connected: r.links.filter((l) => l.guide && l.tools).map((l) => l.label), notConnected: r.links.filter((l) => !(l.guide && l.tools)), error: r.error, website: REG.website }, null, 2));
+  } else {
+    reportConnection(r);
+  }
+  if (!r.ok) process.exitCode = 1;
+}
+
+/** `npx eldobrowser` with nothing after it: connect first, so everything shown below is already true, and end with the result. */
+function cmdWelcome() {
+  const r = connectEldo();
+  cmdList();
+  reportConnection(r);
+  if (!r.ok) process.exitCode = 1;
 }
 
 function findStandaloneApp(id) {
@@ -452,6 +563,13 @@ function cmdHire() {
   }
   console.log("");
 
+  if (selected.some((e) => e.install.some((a) => a.startsWith("github:"))) && spawnSync("git", ["--version"], { stdio: "ignore", windowsHide: true }).status !== 0) {
+    console.error("  ! Git 이 필요합니다. AI 직원은 GitHub 에서 받아 옵니다. https://git-scm.com/downloads 에서 Git 을 설치하고 터미널을 새로 연 뒤 다시 실행하세요.");
+    console.error("    Git is needed: AI employees are fetched from GitHub. Install Git from https://git-scm.com/downloads, open a new terminal, then run this again.\n");
+    process.exitCode = 1;
+    return;
+  }
+
   let passed = 0;
   let failed = 0;
   for (const e of selected) {
@@ -482,12 +600,16 @@ function cmdDoctor() {
   const browser = discoverEldo();
   const installed = REG.employees.filter((e) => isSkillInstalled(e, dirs)).map((e) => e.id);
   const eldoSkillInstalled = isSkillInstalled("eldo-browser", dirs) || isSkillInstalled("connect-ai-browser", dirs);
+  const eldoInstalled = findInstalledCabs().length > 0;
+  const linked = connectedAgents(dirs);
 
   const report = {
     ok: nodeMajor >= 20,
     node: process.versions.node,
     platform: `${process.platform}/${process.arch}`,
     eldoBrowser: browser,
+    eldoInstalled,
+    agentsConnected: linked,
     eldoSkillInstalled,
     agentsDetected: dirs.map((d) => ({ id: d.id, label: d.label, skills: d.skills })),
     installedEmployees: installed,
@@ -503,8 +625,8 @@ function cmdDoctor() {
   heroBanner({ browser, dirs, installedCount: installed.length });
   console.log(sectionHeader("ELDO ENVIRONMENT DOCTOR", { accent: true }));
   console.log(railLine(`${nodeMajor >= 20 ? ok("✓ ok  ") : amber("! warn")} Node.js ${white(process.versions.node)} ${dim(`(${process.platform}/${process.arch})`)}`, { accent: true }));
-  console.log(railLine(`${browser.running ? ok("✓ ok  ") : amber("· info")} ELDO Browser: ${browser.running ? ok(`running at ${browser.baseUrl} (${browser.mode})`) : dim(`not running — download at ${REG.website}`)}`, { accent: true }));
-  console.log(railLine(`${eldoSkillInstalled ? ok("✓ ok  ") : amber("· info")} ELDO Agent Skill: ${eldoSkillInstalled ? ok("installed") : dim(`not installed (run: ${CLI_CMD} skill --install)`)}`, { accent: true }));
+  console.log(railLine(`${browser.running ? ok("✓ ok  ") : amber("· info")} ELDO Browser: ${browser.running ? ok(`running at ${browser.baseUrl} (${browser.mode})`) : dim(eldoInstalled ? "installed, not running — open ELDO" : `not installed — download at ${REG.website}`)}`, { accent: true }));
+  console.log(railLine(`${linked.length ? ok("✓ ok  ") : amber("· info")} ELDO connected to: ${linked.length ? ok(linked.join(", ")) : dim(`no AI tool yet (run: ${CLI_CMD} setup)`)}`, { accent: true }));
   console.log(railLine(`${dirs.length ? ok("✓ ok  ") : amber("· info")} AI Coding Agents: ${dirs.length ? white(dirs.map((d) => d.label).join(", ")) : dim("none detected")}`, { accent: true }));
   console.log(railLine(`${installed.length ? ok("✓ ok  ") : amber("· info")} Hired AI Employees: ${ok(`${installed.length}/${REG.employees.length}`)}${installed.length ? dim(` (${installed.join(", ")})`) : ""}`, { accent: true }));
   console.log("");
@@ -526,9 +648,8 @@ function cmdDownload() {
 }
 
 function cmdSkill() {
-  const src = join(ROOT, "skills", "eldo-browser", "SKILL.md");
   if (!hasFlag("--install")) {
-    console.log(readFileSync(src, "utf8"));
+    console.log(readFileSync(join(ROOT, "skills", "eldo-browser", "SKILL.md"), "utf8"));
     return;
   }
   const customDir = flagVal("--dir");
@@ -537,11 +658,17 @@ function cmdSkill() {
     console.log("No AI coding agent folder detected. Pass --dir <skills folder>.");
     return;
   }
+  const guide = guideText();
   for (const t of targets) {
     const destDir = join(t.skills, "eldo-browser");
     mkdirSync(destDir, { recursive: true });
-    copyFileSync(src, join(destDir, "SKILL.md"));
+    writeFileSync(join(destDir, "SKILL.md"), guide);
     console.log(`${ok("✓")} Installed eldo-browser skill for ${t.label} -> ${join(destDir, "SKILL.md")}`);
+  }
+  if (!customDir) console.log("");
+  if (!customDir && !connectedAgents(targets).length) {
+    console.log(`  안내문만 넣었습니다. ELDO 는 아직 연결 안 됨. 연결하려면: ${CLI_CMD} setup`);
+    console.log(`  Only the guide was copied. ELDO is not connected yet. To connect: ${CLI_CMD} setup`);
   }
 }
 
@@ -550,6 +677,7 @@ function cmdHelp() {
   console.log(sectionHeader("USAGE & COMMANDS", { accent: true }));
   console.log(railLine(`${gold("❯")} ${bold(goldHi(`${CLI_CMD} <command> [options]`))}`, { accent: true }));
   console.log(railLine("", { accent: true }));
+  console.log(railLine(`${padRight(amber("setup [--json]"), 36)} ${soft("Connect the ELDO on this computer to Claude Code, Codex, Antigravity, Cursor")}`, { accent: true }));
   console.log(railLine(`${padRight(amber("list [--json]"), 36)} ${soft("Browse all 13 open-source AI Employees & tools")}`, { accent: true }));
   console.log(railLine(`${padRight(amber("info <id> [--json]"), 36)} ${soft("Inspect one employee's repo, status & verified prompts")}`, { accent: true }));
   console.log(railLine(`${padRight(amber("prompts [--browser|--studio|--ready]"), 36)} ${soft("Print copy-paste trigger prompts from SKILL.md")}`, { accent: true }));
@@ -599,7 +727,8 @@ function cmdSocial() {
 }
 
 switch (cmd) {
-  case "list": cmdList(); break;
+  case "list": args.length ? cmdList() : cmdWelcome(); break;
+  case "setup": cmdSetup(); break;
   case "info": cmdInfo(); break;
   case "prompts": cmdPrompts(); break;
   case "teams": cmdTeams(); break;
@@ -609,5 +738,9 @@ switch (cmd) {
   case "skill": cmdSkill(); break;
   case "social": cmdSocial(); break;
   case "version": console.log(`eldo ${PKG.version}`); break;
-  case "help": default: cmdHelp(); break;
+  case "help": cmdHelp(); break;
+  default:
+    console.error(`모르는 명령입니다: ${cmd} · Unknown command: ${cmd}`);
+    cmdHelp();
+    process.exitCode = 1;
 }

@@ -1,7 +1,7 @@
 {
   "name": "eldobrowser",
-  "version": "1.2.0",
-  "description": "ELDO — One Human. A Full Company. On Autopilot. Connect 14 open-source AI Employees to your real browser by CONNECT AI LAB.",
+  "version": "1.3.0",
+  "description": "ELDO — One Human. A Full Company. On Autopilot. Connect 13 open-source AI Employees to your real browser by CONNECT AI LAB.",
   "type": "module",
   "license": "MIT",
   "homepage": "https://eldobrowser.com",
@@ -53,6 +53,6 @@
     "node": ">=20.0.0"
   },
   "scripts": {
-    "test": "node --test tests/eldo.test.mjs"
+    "test": "node --test tests/eldo.test.mjs tests/connect.test.mjs"
   }
 }

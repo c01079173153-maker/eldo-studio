@@ -7,9 +7,10 @@
  *
  * Download ELDO Browser: https://eldobrowser.com
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { homedir } from "node:os";
+import { spawnSync } from "node:child_process";
 
 function isAlive(pid) {
   if (!Number.isInteger(pid) || pid <= 0) return false;
@@ -32,6 +33,43 @@ function readJsonSafe(file, fallback = null) {
 /** Resolve the ELDO local runtime directory (respects ELDO_HOME / CAB_HOME). */
 export function resolveEldoHome(home) {
   return home || process.env.ELDO_HOME || process.env.CAB_HOME || join(homedir(), ".connect-ai", "browser");
+}
+
+/**
+ * The `cab` command of every ELDO installed on this computer, newest version first: [{ cab, version }].
+ * At the same version the copy ELDO keeps for AI tools comes before the app folder. ELDO_CAB_BIN names one file and nothing else is looked at.
+ */
+export function findInstalledCabs({ env = process.env, home = homedir() } = {}) {
+  if (env.ELDO_CAB_BIN) return existsSync(env.ELDO_CAB_BIN) ? [{ cab: env.ELDO_CAB_BIN, version: "" }] : [];
+  const copies = join(env.CONNECT_AI_HOME || join(home, ".connect-ai"), "connect-ai-browser");
+  let versions = [];
+  const linux = [join(home, ".local", "opt", "eldo")];
+  try { versions = readdirSync(copies).filter((d) => /^\d+\.\d+\.\d+$/.test(d)); } catch {}
+  // The `eldo` command of the Linux installer names the folder it was given with --prefix.
+  try { linux.unshift(readFileSync(join(home, ".local", "bin", "eldo"), "utf8").match(/^PREFIX="(.+)"$/m)?.[1] || linux[0]); } catch {}
+  const nums = (v) => v.split(".").map(Number);
+  return [
+    ...["current", ...versions].map((v) => join(copies, v)),
+    "/Applications/ELDO.app/Contents/Resources/app",
+    join(home, "Applications", "ELDO.app", "Contents", "Resources", "app"),
+    ...(env.LOCALAPPDATA ? [join(env.LOCALAPPDATA, "ELDO", "app")] : []),
+    ...[...new Set(linux)].map((dir) => join(dir, "app")),
+    "/opt/eldo/app",
+  ]
+    .map((dir) => ({ cab: join(dir, "bin", "cab.mjs"), version: String(readJsonSafe(join(dir, "package.json"), {})?.version || "0.0.0") }))
+    .filter((c) => existsSync(c.cab))
+    .sort((a, b) => { const [x, y] = [nums(a.version), nums(b.version)]; return y[0] - x[0] || y[1] - x[1] || y[2] - x[2] || 0; });
+}
+
+/**
+ * The Node ELDO downloaded for itself, or "" when it runs on the computer's own: in ELDO's folder (macOS, Windows) or beside the app (Linux).
+ * ELDO writes the Node it is run with into the AI tools, and an app opened from the Dock finds only this one, by its full path.
+ */
+export function findEldoNode({ env = process.env, home = homedir() } = {}) {
+  const runs = (node) => spawnSync(node, ["-p", "parseInt(process.versions.node) >= 20"], { encoding: "utf8", windowsHide: true }).stdout?.trim() === "true";
+  return [env.CAB_HOME || join(home, ".connect-ai", "browser"), ...findInstalledCabs({ env, home }).map((c) => join(c.cab, "..", "..", ".."))]
+    .map((dir) => join(dir, "node", process.platform === "win32" ? "node.exe" : join("bin", "node")))
+    .find((node) => existsSync(node) && runs(node)) || "";
 }
 
 /** Auto-discover a running local ELDO daemon without starting anything. */

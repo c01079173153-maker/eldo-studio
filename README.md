@@ -38,6 +38,10 @@ npx eldobrowser
 ```
 
 <p align="center">
+  <sub>Connects the ELDO on this computer to Claude Code, Codex, Antigravity and Cursor, and tells you which ones are connected. Install ELDO from <a href="https://eldobrowser.com">eldobrowser.com</a> first.</sub>
+</p>
+
+<p align="center">
   <img src="docs/cli-preview.png" alt="ELDO CLI — 13 Open-Source AI Agents" width="100%" />
 </p>
 
@@ -92,7 +96,7 @@ npx eldobrowser
 # Preview team install (dry-run by default)
 npx eldobrowser hire --team solo-founder --dry-run
 
-# Hire into Claude Code, Antigravity, Codex, or Cursor
+# Hire into Claude Code, Antigravity, Codex, or Cursor (needs Git: https://git-scm.com/downloads)
 npx eldobrowser hire --team solo-founder --yes   # Dev + Accountant + Marketer + Writer + Analyst
 npx eldobrowser hire --team browser-crew --yes   # All 6 Browser-Powered Agents
 npx eldobrowser hire --team studio --yes         # All 7 Studio Agents

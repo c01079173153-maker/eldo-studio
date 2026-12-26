@@ -38,6 +38,10 @@ npx eldobrowser
 ```
 
 <p align="center">
+  <sub>이 컴퓨터의 ELDO 를 Claude Code, Codex, Antigravity, Cursor 에 연결하고, 무엇이 연결됐는지 알려 줍니다. ELDO 는 먼저 <a href="https://eldobrowser.com">eldobrowser.com</a> 에서 받아 설치합니다.</sub>
+</p>
+
+<p align="center">
   <img src="docs/cli-preview.png" alt="ELDO CLI — 13명의 오픈소스 AI 직원" width="100%" />
 </p>
 
@@ -92,7 +96,7 @@ npx eldobrowser
 # 1인 기업 핵심 팀 채용 미리보기 (기본 dry-run)
 npx eldobrowser hire --team solo-founder --dry-run
 
-# Claude Code · Antigravity · Codex · Cursor에 바로 채용
+# Claude Code · Antigravity · Codex · Cursor에 바로 채용 (Git 필요: https://git-scm.com/downloads)
 npx eldobrowser hire --team solo-founder --yes
 npx eldobrowser hire --team browser-crew --yes
 npx eldobrowser hire --all --yes
